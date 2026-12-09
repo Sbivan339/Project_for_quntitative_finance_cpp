@@ -9,7 +9,7 @@ option(BACKTEST_BUILD_BENCHMARKS "Build Google Benchmark performance tests" ON)
 option(BACKTEST_BUILD_DOCS "Add the Doxygen docs target" OFF)
 include(CTest)
 
-add_library(backtest src/backtester.cpp src/csv.cpp)
+add_library(backtest src/backtester.cpp src/csv.cpp src/strategy.cpp)
 target_include_directories(backtest PUBLIC "${PROJECT_SOURCE_DIR}/include")
 if(MSVC)
     target_compile_options(backtest PRIVATE /W4)
@@ -17,7 +17,7 @@ else()
     target_compile_options(backtest PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_executable(backtest_cli app/main.cpp)
+add_executable(backtest_cli app/main.cpp app/options.cpp)
 target_link_libraries(backtest_cli PRIVATE backtest)
 
 if(BUILD_TESTING OR BACKTEST_BUILD_BENCHMARKS)

@@ -2,15 +2,14 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <limits>
 #include <stdexcept>
 #include <vector>
 
 namespace {
 
-backtest::Config test_config() {
-    return {1000.0, 0.0, 1, 2};
-}
+backtest::Config test_config() { return {1000.0, 0.0, 1, 2}; }
 
 TEST(Backtester, EmptySeriesKeepsInitialCash) {
     const auto result = backtest::run({}, test_config());
@@ -39,8 +38,8 @@ TEST(Backtester, SignalExecutesAtNextPriceRatherThanSignalPrice) {
 }
 
 TEST(Backtester, FlatAndFallingPricesStayInCash) {
-    for (const auto& prices : {std::vector<double>{100, 100, 100, 100},
-                               std::vector<double>{100, 90, 80, 70}}) {
+    for (const auto &prices :
+         {std::vector<double>{100, 100, 100, 100}, std::vector<double>{100, 90, 80, 70}}) {
         const auto result = backtest::run(prices, test_config());
         EXPECT_TRUE(result.trades.empty());
         EXPECT_DOUBLE_EQ(result.final_equity, 1000.0);
@@ -92,15 +91,28 @@ TEST(Backtester, SubsequentRunsDoNotShareStrategyState) {
 }
 
 TEST(Backtester, FuturePricesDoNotChangePastEquityOrFills) {
-    const auto prefix = backtest::run({100, 110, 120, 130}, test_config());
-    const auto extended = backtest::run({100, 110, 120, 130, 1, 10000}, test_config());
+    const std::vector<double> history{100, 110, 120, 100, 90, 130, 160};
+    auto longer = history;
+    longer.insert(longer.end(), {1, 10000});
+    const auto prefix = backtest::run(history, test_config());
+    const auto extended = backtest::run(longer, test_config());
     for (std::size_t i = 0; i < prefix.equity_curve.size(); ++i) {
         EXPECT_DOUBLE_EQ(prefix.equity_curve[i], extended.equity_curve[i]);
     }
-    ASSERT_FALSE(prefix.trades.empty());
-    ASSERT_FALSE(extended.trades.empty());
-    EXPECT_EQ(prefix.trades[0].index, extended.trades[0].index);
-    EXPECT_DOUBLE_EQ(prefix.trades[0].quantity, extended.trades[0].quantity);
+    const auto past_fills =
+        std::count_if(extended.trades.begin(), extended.trades.end(),
+                      [&](const auto &fill) { return fill.index < history.size(); });
+    ASSERT_EQ(prefix.trades.size(), 3U);
+    ASSERT_EQ(static_cast<std::size_t>(past_fills), prefix.trades.size());
+    for (std::size_t i = 0; i < prefix.trades.size(); ++i) {
+        const auto &original = prefix.trades[i];
+        const auto &replayed = extended.trades[i];
+        EXPECT_EQ(original.index, replayed.index);
+        EXPECT_EQ(original.side, replayed.side);
+        EXPECT_DOUBLE_EQ(original.price, replayed.price);
+        EXPECT_DOUBLE_EQ(original.quantity, replayed.quantity);
+        EXPECT_DOUBLE_EQ(original.commission, replayed.commission);
+    }
 }
 
 TEST(Backtester, RejectsNonpositiveOrNonfinitePrices) {
