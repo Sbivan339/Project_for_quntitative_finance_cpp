@@ -1,8 +1,8 @@
 PROJECT_NAME           = "Trading Strategy Backtester"
 PROJECT_NUMBER         = "@PROJECT_VERSION@"
-PROJECT_BRIEF          = "C++17 moving-average backtesting engine"
+PROJECT_BRIEF          = "Single-instrument strategy backtesting in C++17"
 OUTPUT_DIRECTORY       = "@PROJECT_BINARY_DIR@/docs"
-INPUT                  = "@PROJECT_SOURCE_DIR@/include" "@PROJECT_SOURCE_DIR@/docs/mainpage.md"
+INPUT                  = "@PROJECT_SOURCE_DIR@/include" "@PROJECT_SOURCE_DIR@/docs"
 RECURSIVE              = YES
 FILE_PATTERNS          = *.hpp *.md
 USE_MDFILE_AS_MAINPAGE  = "@PROJECT_SOURCE_DIR@/docs/mainpage.md"
